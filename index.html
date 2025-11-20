@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Big Eyes</title>
+  <style>
+    :root{--bg:#07090b;--bg2:#0b0d10;--eye:#25e3d6;--eye2:#39f2e0}
+    html,body{height:100%;overflow:hidden}
+    body{margin:0;background:radial-gradient(140vmax 100vmax at 50% 60%, #0e1116 0%, var(--bg2) 40%, var(--bg) 100%)}
+    #app{height:100vh;width:100vw}
+    svg{width:100vw;height:100vh;display:block}
+    .eyes{transition:transform 200ms ease-out}
+    .eye{transform-box:fill-box;transform-origin:50% 50%;fill:url(#eyeGrad);filter:url(#eyeGlow)}
+    .mouthLine{stroke:url(#lineGrad);stroke-width:30;stroke-linecap:round;fill:none;filter:url(#eyeGlow)}
+    .mouthO{fill:url(#eyeGrad);filter:url(#eyeGlow);opacity:0}
+    .eyes.blink .eye{animation:blink 170ms linear 1}
+    .eyes.winkR #eyeR{animation:blink 220ms linear 1}
+    @keyframes blink{0%,100%{transform:scaleY(1)}45%{transform:scaleY(0.06)}}
+    @media (prefers-reduced-motion: reduce){.eyes{transition:none}.eyes.blink .eye,.eyes.winkR #eyeR{animation:none}}
+    .fs-btn{position:fixed;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;background:rgba(8,10,12,.5);border:1px solid rgba(255,255,255,.08);border-radius:12px;backdrop-filter:blur(6px);cursor:pointer;z-index:10}
+    .fs-btn svg{width:22px;height:22px}
+    .fs-btn path{fill:var(--eye)}
+    #fs[data-state="on"] .enter{display:none}
+    #fs[data-state="off"] .exit{display:none}
+    .brow{transform-box:fill-box;transform-origin:50% 50%;filter:url(#eyeGlow);display:none;fill:var(--eye)}
+    .tear{fill:#4db5ff;filter:url(#eyeGlow);display:none}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <button id="fs" class="fs-btn" aria-label="Toggle Fullscreen">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g class="enter">
+          <path d="M3 3h7v2H5v5H3V3zm11 0h7v7h-2V5h-5V3zm-11 11h2v5h5v2H3v-7zm16 5v-5h2v7h-7v-2h5z"/>
+        </g>
+        <g class="exit">
+          <path d="M5 7V5h5V3H3v7h2V7h5V5H5zm9 0h5v2h2V3h-7v2h5v2h-5zm-9 9h5v2H3v-7h2v5zm12-5h2v5h-5v2h7v-7h-2v5z"/>
+        </g>
+      </svg>
+    </button>
+    <svg id="face" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-label="Robot Face" role="img">
+      <defs>
+        <linearGradient id="eyeGrad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="var(--eye)"/>
+          <stop offset="1" stop-color="var(--eye2)"/>
+        </linearGradient>
+        <filter id="eyeGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="7" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="lineGrad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#4bf0e2"/>
+          <stop offset="1" stop-color="#2cded1"/>
+        </linearGradient>
+      </defs>
+      <g id="eyes" class="eyes">
+        <g id="drift">
+          <rect id="eyeL" class="eye" x="360" y="460" width="180" height="180" rx="34"/>
+          <rect id="eyeR" class="eye" x="640" y="460" width="180" height="180" rx="34"/>
+          <rect id="browL" class="brow" x="360" y="436" width="180" height="26" rx="12"/>
+          <rect id="browR" class="brow" x="640" y="436" width="180" height="26" rx="12"/>
+          <path id="angryEyeL" class="eye" d="" style="display:none"/>
+          <path id="angryEyeR" class="eye" d="" style="display:none"/>
+          <path id="mouthLine" class="mouthLine" d="M 360 760 C 470 790 710 790 820 760"/>
+          <ellipse id="mouthO" class="mouthO" cx="590" cy="760" rx="100" ry="44"/>
+          <circle id="tearL" class="tear" cx="590" cy="760" r="10"/>
+          <circle id="tearR" class="tear" cx="590" cy="760" r="10"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <script>
+    const app=document.getElementById('app');
+    const eyes=document.getElementById('eyes');
+    const fs=document.getElementById('fs');
+    let blinkTimer;
+    let mouthMode='smile';
+    let emotion='none';
+    const geom={left:360,right:820,mid:590,baseY:760};
+    function rand(a,b){return Math.random()*(b-a)+a}
+    function scheduleBlink(){clearTimeout(blinkTimer);blinkTimer=setTimeout(()=>{blink();scheduleBlink()},rand(2400,5000))}
+    function blink(){eyes.classList.add('blink');eyes.addEventListener('animationend',()=>eyes.classList.remove('blink'),{once:true})}
+    function winkR(){eyes.classList.add('winkR');eyes.addEventListener('animationend',()=>eyes.classList.remove('winkR'),{once:true})}
+    function parallax(e){const r=app.getBoundingClientRect();const nx=(e.clientX-r.left)/r.width-0.5;const ny=(e.clientY-r.top)/r.height-0.5;eyes.style.transform=`translate(${nx*10}px,${ny*5}px)`}
+    function drift(){if(window.gsap){gsap.to('#drift',{x:-10,y:-8,duration:3.2,yoyo:true,repeat:-1,ease:'sine.inOut'})}}
+    function mouthSpan(){const eL=document.getElementById('eyeL');const eR=document.getElementById('eyeR');const xl=+eL.getAttribute('x'),yl=+eL.getAttribute('y'),wl=+eL.getAttribute('width'),hl=+eL.getAttribute('height'),rl=+eL.getAttribute('rx');const xr=+eR.getAttribute('x'),yr=+eR.getAttribute('y'),wr=+eR.getAttribute('width'),hr=+eR.getAttribute('height'),rr=+eR.getAttribute('rx');const leftX=xl+wl-rl;const rightX=xr+rr;const mid=Math.round((xl+wl/2+xr+wr/2)/2);const eyeBottom=Math.max(yl+hl,yr+hr);const gap=Math.round(Math.max(72, Math.min(128, hl*0.36)));return {leftX,rightX,mid,eyeBottom,gap}}
+    function alignMouth(){const s=mouthSpan();geom.left=s.leftX;geom.right=s.rightX;geom.mid=s.mid;geom.baseY=s.eyeBottom+s.gap;const o=document.getElementById('mouthO');const span=geom.right-geom.left;o.setAttribute('cx',Math.round(geom.mid));o.setAttribute('cy',geom.baseY);o.setAttribute('rx',Math.round(span*0.23));o.setAttribute('ry',44)}
+    function setMouth(mode){mouthMode=mode;const line=document.getElementById('mouthLine');const o=document.getElementById('mouthO');const span=geom.right-geom.left;const leftX=geom.left;const rightX=geom.right;const c1=geom.mid-span*0.24;const c2=geom.mid+span*0.24;if(mode==='smile'){const amt=emotion==='none'?60:-60;line.setAttribute('d',`M ${leftX} ${geom.baseY} C ${c1} ${geom.baseY+amt} ${c2} ${geom.baseY+amt} ${rightX} ${geom.baseY}`);line.style.display='block';o.style.opacity='0'}else if(mode==='neutral'){const up=60;line.setAttribute('d',`M ${leftX} ${geom.baseY} C ${c1} ${geom.baseY+up} ${c2} ${geom.baseY+up} ${rightX} ${geom.baseY}`);line.style.display='block';o.style.opacity='0'}else if(mode==='open'){line.style.display='none';o.style.opacity='1'}}
+    function layout(){const ratio=window.innerWidth/window.innerHeight;const size=Math.round(ratio>1?230:250);const gap=Math.round(ratio>1?170:140);const centerX=500;const eyeCenterY=Math.round(ratio>1?470:480);const y=eyeCenterY-Math.round(size/2);const eL=document.getElementById('eyeL');const eR=document.getElementById('eyeR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');eL.setAttribute('width',size);eL.setAttribute('height',size);eR.setAttribute('width',size);eR.setAttribute('height',size);eL.setAttribute('x',centerX-gap/2-size);eR.setAttribute('x',centerX+gap/2);eL.setAttribute('y',y);eR.setAttribute('y',y);const browH=26;bL.setAttribute('width',size);bL.setAttribute('height',browH);bR.setAttribute('width',size);bR.setAttribute('height',browH);bL.setAttribute('x',centerX-gap/2-size);bR.setAttribute('x',centerX+gap/2);bL.setAttribute('y',y-24);bR.setAttribute('y',y-24);alignMouth();setMouth(mouthMode)}
+    function talk(){setMouth('open');if(window.gsap){gsap.to('#mouthO',{scaleY:1.2,duration:0.18,yoyo:true,repeat:8,transformOrigin:'50% 50%',onComplete:()=>setMouth('neutral')})}}
+    function setMouthScowl(){const line=document.getElementById('mouthLine');const o=document.getElementById('mouthO');const leftX=geom.left;const rightX=geom.right;line.setAttribute('d',`M ${leftX} ${geom.baseY} L ${rightX} ${geom.baseY}`);line.style.display='block';o.style.opacity='0';mouthMode='neutral'}
+    function renderAngryEyes(){const eL=document.getElementById('eyeL');const eR=document.getElementById('eyeR');const aL=document.getElementById('angryEyeL');const aR=document.getElementById('angryEyeR');const xl=+eL.getAttribute('x'),yl=+eL.getAttribute('y'),wl=+eL.getAttribute('width'),hl=+eL.getAttribute('height');const xr=+eR.getAttribute('x'),yr=+eR.getAttribute('y'),wr=+eR.getAttribute('width'),hr=+eR.getAttribute('height');const topOff=Math.round(hl*0.22);const botOff=Math.round(hl*0.22);const innerXL=Math.round(xl+wl*0.88);const innerYLt=Math.round(yl+hl*0.36);const innerYLb=Math.round(yl+hl*0.64);const dL=`M ${xl} ${yl+topOff} L ${innerXL} ${innerYLt} L ${innerXL} ${innerYLb} L ${xl} ${yl+hl-botOff} Z`;const innerXR=Math.round(xr+wr*0.12);const innerYRt=Math.round(yr+hr*0.36);const innerYRb=Math.round(yr+hr*0.64);const dR=`M ${xr+wr} ${yr+topOff} L ${innerXR} ${innerYRt} L ${innerXR} ${innerYRb} L ${xr+wr} ${yr+hr-botOff} Z`;aL.setAttribute('d',dL);aR.setAttribute('d',dR)}
+    function showAngry(){const l=document.getElementById('eyeL');const r=document.getElementById('eyeR');const aL=document.getElementById('angryEyeL');const aR=document.getElementById('angryEyeR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');const line=document.getElementById('mouthLine');const o=document.getElementById('mouthO');emotion='angry';renderAngryEyes();line.style.display='none';o.style.opacity='0';if(bL&&bR){bL.style.display='none';bR.style.display='none'}l.style.display='none';r.style.display='none';aL.style.display='block';aR.style.display='block';if(window.gsap){gsap.to('#eyes',{x:-2,y:-2,duration:0.12,yoyo:true,repeat:6,ease:'power2.inOut'})}setTimeout(()=>{aL.style.display='none';aR.style.display='none';l.style.display='block';r.style.display='block';line.style.display='block';emotion='none';setMouth('neutral')},1800)}
+    function showSad(){const l=document.getElementById('eyeL');const r=document.getElementById('eyeR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');const line=document.getElementById('mouthLine');const o=document.getElementById('mouthO');const span=geom.right-geom.left;const leftX=geom.left;const rightX=geom.right;const c1=geom.mid-span*0.24;const c2=geom.mid+span*0.24;const down=-90;emotion='sad';line.setAttribute('d',`M ${leftX} ${geom.baseY} C ${c1} ${geom.baseY+down} ${c2} ${geom.baseY+down} ${rightX} ${geom.baseY}`);line.style.display='block';o.style.opacity='0';bL.style.display='block';bR.style.display='block';bL.style.transform='rotate(12deg)';bR.style.transform='rotate(-12deg)';l.style.transform='rotate(6deg) scaleY(0.7)';r.style.transform='rotate(-6deg) scaleY(0.7)';if(window.gsap){gsap.to('#eyes',{y:6,duration:0.16,yoyo:true,repeat:5,ease:'sine.inOut'})}setTimeout(()=>{l.style.transform='';r.style.transform='';bL.style.transform='';bR.style.transform='';bL.style.display='none';bR.style.display='none';emotion='none';setMouth('neutral')},2000)}
+    function showSadNoBrow(){const l=document.getElementById('eyeL');const r=document.getElementById('eyeR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');const line=document.getElementById('mouthLine');const o=document.getElementById('mouthO');const span=geom.right-geom.left;const leftX=geom.left;const rightX=geom.right;const c1=geom.mid-span*0.24;const c2=geom.mid+span*0.24;const down=-90;emotion='sad';line.setAttribute('d',`M ${leftX} ${geom.baseY} C ${c1} ${geom.baseY+down} ${c2} ${geom.baseY+down} ${rightX} ${geom.baseY}`);line.style.display='block';o.style.opacity='0';if(bL&&bR){bL.style.display='none';bR.style.display='none'}l.style.transform='rotate(6deg) scaleY(0.7)';r.style.transform='rotate(-6deg) scaleY(0.7)';const tl=document.getElementById('tearL');const tr=document.getElementById('tearR');const xl=+l.getAttribute('x'),yl=+l.getAttribute('y'),wl=+l.getAttribute('width'),hl=+l.getAttribute('height');const xr=+r.getAttribute('x'),yr=+r.getAttribute('y'),wr=+r.getAttribute('width'),hr=+r.getAttribute('height');const lx=Math.round(xl+wl*0.72);const ly=Math.round(yl+hl-6);const rx=Math.round(xr+wr*0.28);const ry=Math.round(yr+hr-6);tl.setAttribute('cx',lx);tl.setAttribute('cy',ly);tr.setAttribute('cx',rx);tr.setAttribute('cy',ry);tl.style.display='block';tr.style.display='block';if(window.gsap){gsap.fromTo('#tearL',{y:0,opacity:1},{y:120,opacity:0.1,duration:0.9,ease:'power2.in'});gsap.fromTo('#tearR',{y:0,opacity:1},{y:120,opacity:0.1,duration:0.9,ease:'power2.in'})}setTimeout(()=>{tl.style.display='none';tr.style.display='none';l.style.transform='';r.style.transform='';emotion='none';setMouth('neutral')},2000)}
+    function showCrying(){emotion='cry';const l=document.getElementById('eyeL');const r=document.getElementById('eyeR');const tl=document.getElementById('tearL');const tr=document.getElementById('tearR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');const aL=document.getElementById('angryEyeL');const aR=document.getElementById('angryEyeR');if(bL&&bR){bL.style.display='none';bR.style.display='none'}aL.style.display='none';aR.style.display='none';l.style.display='block';r.style.display='block';l.style.transform='';r.style.transform='';const xl=+l.getAttribute('x'),yl=+l.getAttribute('y'),wl=+l.getAttribute('width'),hl=+l.getAttribute('height');const xr=+r.getAttribute('x'),yr=+r.getAttribute('y'),wr=+r.getAttribute('width'),hr=+r.getAttribute('height');const lx=Math.round(xl+wl*0.72);const ly=Math.round(yl+hl-6);const rx=Math.round(xr+wr*0.28);const ry=Math.round(yr+hr-6);tl.setAttribute('cx',lx);tl.setAttribute('cy',ly);tr.setAttribute('cx',rx);tr.setAttribute('cy',ry);tl.style.display='block';tr.style.display='block';setMouth('smile');if(window.gsap){gsap.fromTo('#tearL',{y:0,opacity:1},{y:140,opacity:0.1,duration:0.9,ease:'power2.in'});gsap.fromTo('#tearR',{y:0,opacity:1},{y:140,opacity:0.1,duration:0.9,ease:'power2.in'})}setTimeout(()=>{tl.style.display='none';tr.style.display='none';emotion='none';setMouth('neutral')},1800)}
+    function resetEmotion(){const l=document.getElementById('eyeL');const r=document.getElementById('eyeR');const aL=document.getElementById('angryEyeL');const aR=document.getElementById('angryEyeR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');const line=document.getElementById('mouthLine');const o=document.getElementById('mouthO');l.style.display='block';r.style.display='block';l.style.transform='';r.style.transform='';aL.style.display='none';aR.style.display='none';if(bL&&bR){bL.style.display='none';bR.style.display='none'}line.style.display='block';o.style.opacity='0';emotion='none';setMouth('neutral')}
+    function enableEmotion(){const l=document.getElementById('eyeL');const r=document.getElementById('eyeR');const aL=document.getElementById('angryEyeL');const aR=document.getElementById('angryEyeR');const bL=document.getElementById('browL');const bR=document.getElementById('browR');emotion='emotional';l.style.display='block';r.style.display='block';l.style.transform='';r.style.transform='';aL.style.display='none';aR.style.display='none';if(bL&&bR){bL.style.display='none';bR.style.display='none'}setMouth('neutral')}
+    scheduleBlink();
+    drift();
+    layout();
+    window.addEventListener('pointermove',parallax);
+    window.addEventListener('click',winkR);
+    window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='b')blink();if(k==='w')winkR();if(k==='s')setMouth('smile');if(k==='n')setMouth('neutral');if(k==='o')setMouth('open');if(k==='t')talk();if(k==='a')showAngry();if(k==='f')showSad();if(k==='e')enableEmotion();if(k==='c')showCrying()});
+    window.addEventListener('resize',layout)
+    window.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(blinkTimer)}else{scheduleBlink()}})
+    function isFs(){return document.fullscreenElement}
+    function updateFs(){fs.setAttribute('data-state',isFs()?'on':'off')}
+    fs.addEventListener('click',()=>{if(!isFs()){(document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen())}else{document.exitFullscreen&&document.exitFullscreen()}})
+    document.addEventListener('fullscreenchange',updateFs)
+    updateFs()
+  </script>
+</body>
+</html>
